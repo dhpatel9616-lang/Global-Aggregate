@@ -109,6 +109,20 @@ const TOPIC_KEYWORDS = [
   ['Tech', /\b(smartphone|artificial intelligence|\bai\b|software|app store|cybersecurity|data breach|chip(maker)?|semiconductor|startup|silicon valley|social media platform|tech giant|app launch|digital platform|internet access|broadband|telecom|5g|satellite launch|space agency|electric vehicle|ev market|robot|automation|data center|cloud computing|crypto|blockchain|innovation hub)\b/i],
   ['Sports', /\b(championship|tournament|world cup|olympics|match|goal|coach|athlete|league|medal|final score|clinch(ed)? the title|boxing|title fight|heavyweight|knockout|football|soccer|cricket\w*|basketball|tennis|marathon|stadium|referee|squad|qualify(ing)?|semifinal\w*|quarterfinal\w*|quarter-final\w*|grand slam|premier league|fifa|uefa|striker|midfielder)\b/i],
   ['Health', /\b(vaccine|hospital|outbreak|virus|disease|pandemic|who\b|health ministry|clinical trial|surgeon|patient(s)?|healthcare|medical|doctors|nurses|epidemic|infection|mental health|malaria|cholera|maternal health|public health|drug approval|medicine shortage|life expectancy|malnutrition)\b/i],
+
+  // NEW (2026-12-15): second-tier keyword pass. A live sample of 40 recent
+  // 'World' rows found ~14 clearly mis-tagged (business, sports, health,
+  // politics), because the lists above only match exact word forms:
+  // `election` does not match "elections", `impeach` does not match
+  // "impeachment", `geopolit` does not match "geopolitical", etc. (the
+  // trailing \b needs a word boundary right after the stem). These entries sit
+  // AFTER the originals, so anything the originals already classify keeps its
+  // topic -- this pass can only move a row out of the World default.
+  ['Politics', /\b(elections?|electoral|impeach\w*|geopolit\w*|national assembly|senators?|lawmakers|parliamentar\w+|prime ministers?|presidents?|ministers?|opposition|politicians?|diplomats?|summits?|treaties|protest(s|ers)?|ceasefires?|peace (talks|deal|plan)|sanctioned|high court|constitutional court|court of appeal|prosecutors?|indict\w+|extradit\w+|troops|soldiers|armed forces|missiles?|\d+ drones|drone attacks?)\b/i],
+  ['Business', /\b(banking|bank loans?|bank of|central banks?|loans?|lenders?|mortgages?|financing|investors?|investments?|reserves|retailers?|suppliers?|supermarkets?|prices?|taxes|taxation|levy|salaries|wages|pensions?|debts?|imf|world bank|idb|adb|opec|profits?|exports?|imports?|tariffs|entrepreneurs?|stocks?|crude|petrol|inflation|financial|finance|billion|trillion)\b/i],
+  ['Tech', /\b(outages?|microsoft|azure|aws|google|apple|iphone|android|openai|chatgpt|nvidia|tesla|spacex|tiktok|instagram|whatsapp|facebook|hack(ed|ers?|ing)|ransomware|cyber\w*|algorithms?|gadgets?|telecoms?|laptops?|technology)\b/i],
+  ['Sports', /\b(bcci|ipl|rugby|cricketers?|wickets?|innings|fixtures?|nba|nfl|nhl|mlb|mls|formula (1|one)|f1|grand prix|olympic\w*|paralympic\w*|athletics|athletes?|swimmers?|sprinters?|footballers?|goalkeepers?|test (match|series|cricket)|odi|t20|cup final|league (title|table|cup)|transfer (window|deadline)|relegat\w+|wrestl\w+|ufc|mma|cyclists?)\b/i],
+  ['Health', /\b(vaccinat\w+|typhoid|cancers?|diabetes|tuberculosis|dengue|hiv|measles|polio|mpox|ebola|covid\w*|flu|clinics?|health|hospitals?|medic(ine|ines|al|ation)|wellbeing|nutrition|obesity|pregnan\w+|maternal|pharma\w*|surgery|nurses?|doctors?|physicians?|diseases?|illness\w*)\b/i],
 ];
 
 function mapTopic(rawCategory, title) {
@@ -447,6 +461,18 @@ const JUNK_PATTERNS = [
   // 15 - CNBC TV18", tagged BH/World -- a generic holiday-trivia roundup,
   // not news specific to Bahrain or any single country).
   /^countries that (share|celebrate|mark)\b/i,
+
+  // NEW (2026-12-15): sponsored / affiliate content found via live audit --
+  // online-casino promo pieces published by small outlets (businessbhutan.bt/BT:
+  // "Spinrise Online Casino in Australia", "1Win Online Casino India"; PA: "Bank
+  // Cards vs USDT in Online Casinos") and "gift guide" product roundups.
+  // Anchored to promotional phrasing so real news about casinos (e.g. a court
+  // ruling on casino debt) still passes.
+  /\bonline casinos?\b/i,
+  /\b(casino|betting) (bonus|bonuses|payment methods|sites?|apps?)\b/i,
+  /\bcrypto casinos?\b/i,
+  /\bgift guide\b/i,
+  /\b(advertorial|sponsored (content|post)|paid partnership)\b/i,
 ];
 
 // Specific domains known to be content farms, press-release wires, or
@@ -1363,6 +1389,7 @@ async function fetchNewsData(country) {
       description: capDescription(item.description) || null,
       url: item.link,
       published_at: safeParseDate(item.pubDate),
+      ingested_via: 'newsdata',
       _rawCategory: item.category,
     }));
   return rows;
@@ -1428,6 +1455,7 @@ async function fetchCurrents(country) {
       description: capDescription(item.description) || null,
       url: item.url,
       published_at: safeParseDate(item.published),
+      ingested_via: 'currents',
       _rawCategory: item.category,
     }));
   return rows;
@@ -1664,6 +1692,8 @@ module.exports = {
   isNonEnglish,
   isPrWireContent,
   mapTopic,
+  TOPIC_KEYWORDS,
+  JUNK_PATTERNS,
   normalizeTitle,
   safeStringify,
   COUNTRY_NAME_BY_CODE,
