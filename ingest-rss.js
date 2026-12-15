@@ -2136,6 +2136,7 @@ function buildRow(item, country, source, isStateMedia) {
     url: item.link,
     published_at: safeParseDate(item.isoDate) || safeParseDate(item.pubDate),
     is_state_media: !!isStateMedia,
+    ingested_via: 'rss',
     _rawCategory: item.categories,
   };
 }
