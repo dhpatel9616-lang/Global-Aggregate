@@ -472,6 +472,10 @@ const JUNK_PATTERNS = [
   /\b(casino|betting) (bonus|bonuses|payment methods|sites?|apps?)\b/i,
   /\bcrypto casinos?\b/i,
   /\bgift guide\b/i,
+  // 2026-12-25: broadcast listings ("How to Watch ...", "... - FloHockey")
+  /^(how to )?watch\b.* - (fubo|flohockey|flowrestling|maxpreps)$/i,
+  /\bhow to watch\b.* - (fubo|flohockey|flowrestling|maxpreps)$/i,
+  / - (flohockey|flowrestling|maxpreps)$/i,
   /\b(advertorial|sponsored (content|post)|paid partnership)\b/i,
 ];
 
@@ -1148,9 +1152,15 @@ function isStreamSpam(title) {
   return FANCY_UNICODE_RE.test(title) || STREAM_SPAM_RE.test(title);
 }
 
+// 2026-12-25: businessbhutan.bt publishes gambling SEO pages in many languages,
+// which the English-only patterns miss. Scoped to that source so real casino or
+// payments news from other outlets still passes.
+const BHUTAN_GAMBLING_SPAM = /(casino|kasino|kasiino|kasyn|pokies|betting|wettanbieter|wetten|buchmacher|gokken|gokkast|cruks|oasis|lugas|rofus|spelpaus|melbet|dynabet|1xbet|instasino|vegashero|robocat|zimpler|trustly|skrill|revolut|paypal|payid|bonus|free spins|slot)/i;
+
 function getJunkReason(row) {
   if (!row.title) return 'missing_title';
   if (isStreamSpam(row.title)) return 'stream_spam';
+  if (row.source === 'businessbhutan.bt' && BHUTAN_GAMBLING_SPAM.test(row.title)) return 'gambling_spam';
   if (isBlockedSource(row.source)) return 'blocked_source';
   if (isObscureSports(row)) return 'obscure_sports';
   if (failsNationalAllowlist(row)) return 'not_relevant_to_country';

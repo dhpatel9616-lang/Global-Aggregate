@@ -2133,7 +2133,7 @@ function buildRow(item, country, source, isStateMedia) {
     topic: mapTopic(item.categories, safeTitle),
     title: safeTitle,
     description: capDescription(item.contentSnippet || item.content || item.summary || null),
-    url: item.link,
+    url: String(item.link).trim(),
     published_at: safeParseDate(item.isoDate) || safeParseDate(item.pubDate),
     is_state_media: !!isStateMedia,
     ingested_via: 'rss',
